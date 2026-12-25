@@ -6,18 +6,6 @@
 // every lead and issues TWO more queries per lead — one for the owner's
 // name and one for the notes count. With 400 leads that is ~800 extra
 // queries and the list takes several seconds to load.
-//
-// THE FIX
-// -------
-// Replace the loop with one SQL query (LEFT JOIN users + LEFT JOIN notes
-// with GROUP BY, or a scalar subquery for the note count). The endpoint
-// should run a constant number of queries regardless of how many leads
-// are returned.
-//
-// Tests encode the CORRECT behavior: they fail today (query count scales
-// with N) and pass once the fix lands. The query-counting helper counts
-// calls to db.prepare(), which is enough to catch the bug because the
-// current code prepares two brand-new statements inside the per-lead loop.
 
 process.env.TZ = "UTC";
 
