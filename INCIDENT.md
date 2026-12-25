@@ -103,4 +103,4 @@ checks whether it was already used. I grepped `submission_id` and saw the
 column exists in `001_init.sql` but has no unique index. The README says
 mobile users on slow connections often tap Send more than once, so two
 requests arrive with the same `submission_id`. I also saw the email is
-sent _before_ the insert, so both requests send mail and both insert.
+sent _before_ the insert, so both requests send mail and both insert. two concurrent requests can both pass the check during await mailer.send, or run on two different Lambda copies.
