@@ -112,16 +112,19 @@ export function createApp({
   });
 
   app.get("/api/leads/:id", requireUser, (req, res) => {
+    const scope = leadScope(req.user);
     const lead = db
-      .prepare("SELECT * FROM leads WHERE id = ?")
-      .get(Number(req.params.id));
+      .prepare(
+        `SELECT leads.* FROM leads WHERE leads.id = ? AND (${scope.where})`,
+      )
+      .get(Number(req.params.id), ...scope.params);
     if (!lead) return res.status(404).json({ error: "Lead not found" });
 
     const notes = db
       .prepare(
         `SELECT notes.id, notes.content AS text, notes.created_at, users.name AS author
-         FROM notes JOIN users ON users.id = notes.author_id
-         WHERE notes.lead_id = ? ORDER BY notes.created_at`,
+       FROM notes JOIN users ON users.id = notes.author_id
+       WHERE notes.lead_id = ? ORDER BY notes.created_at`,
       )
       .all(lead.id);
 
