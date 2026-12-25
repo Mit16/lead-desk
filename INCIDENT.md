@@ -19,3 +19,11 @@ send in the next day summary. The last api in the app.js schedules at every morn
  so the start uses the server's local time zone. The comment above it says "The server runs in the Mumbai region, so local midnight is IST midnight", 
  and the README says the same. That is not true, Lambda's`TZ`defaults to UTC in every region. So the window was 05:30 IST to 23:59 IST, and
 leads from 00:00 to 05:29 IST were never in any summary.
+
+Cause: `server/lib/digest.js` built the start of the window without an
+offset, so it used the server's local zone (UTC on Lambda = 05:30 IST). The
+end had `+05:30`. The window therefore missed 00:00–05:29 IST every day.
+
+Fix: Added `+05:30` to the start date. Fixed the wrong comment in
+`digest.js` and the wrong line in `README.md` (line 74). Did not rely on
+setting `TZ` in deployment.
