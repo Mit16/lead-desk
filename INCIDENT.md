@@ -94,3 +94,13 @@ Fix: Added 004_backfill_note_content.sql with
 `UPDATE notes SET content = body WHERE content IS NULL;` (003 left
 untouched — it already ran in production). seed.js now writes both
 body and content. `body` kept.
+
+## 6. Some people get our thank-you message twice, and their lead shows up twice in the list.
+
+How I found it: I checked at `POST /api/leads` in `server/app.js` and saw
+`submission_id` is read from the body and written to the row, but nothing
+checks whether it was already used. I grepped `submission_id` and saw the
+column exists in `001_init.sql` but has no unique index. The README says
+mobile users on slow connections often tap Send more than once, so two
+requests arrive with the same `submission_id`. I also saw the email is
+sent _before_ the insert, so both requests send mail and both insert.
