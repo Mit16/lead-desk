@@ -9,3 +9,13 @@ does not take a directory there.
 
 Fix: Changed the test script in package.json to
 "node --test test/\*.test.js". All 4 original tests pass after this.
+
+## 1. Email digest not working
+
+How I found it: Lead that come late night are missing from the next morning's summary. So it's related to some scheduling that has been done but not functioning
+as expected. Its working but not as it should be. Checking the scheduling that has been made. and how it store data and how it identifies which leads to
+send in the next day summary. The last api in the app.js schedules at every morning 9:00 AM IST. The runDigest in `server/lib/digest.js` was built with
+`new Date(\`${ymd}T00:00:00\`)` for the start and `new Date(\`${ymd}T23:59:59.999+05:30\`)`for the end. The end has the IST offset but the start does not, 
+ so the start uses the server's local time zone. The comment above it says "The server runs in the Mumbai region, so local midnight is IST midnight", 
+ and the README says the same. That is not true, Lambda's`TZ`defaults to UTC in every region. So the window was 05:30 IST to 23:59 IST, and
+leads from 00:00 to 05:29 IST were never in any summary.
