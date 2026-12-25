@@ -60,3 +60,13 @@ How I found it: I checked the DB script and it has 'team' field in the 'leads' t
 `server/lib/access.js` both `admin` and `manager` return `1 = 1`, which puts them on the same level — that is not correct. A manager should only see
 leads in their own team. Then I checked where `leadScope` is used and I saw it is used in `GET /api/leads` but not in `GET /api/leads/:id`, so a
 manager can still open an accounts lead by id. I also observed other minor issue but choose to ignore them and mention them below as fixing those is not asked and reporting them is my task.
+
+Cause: `server/lib/access.js` gave `manager` the same `1 = 1` scope as
+`admin`, so the list showed every team's leads. `GET /api/leads/:id` did
+not call `leadScope` at all, so any signed-in user could read any lead
+by id.
+
+Fix: In `access.js`, `admin` stays `1 = 1`, `manager` becomes
+`leads.team = ?`, `member` is unchanged. `GET /api/leads/:id` now uses
+`leadScope` and returns 404 (not 403) for out-of-scope leads so ids are
+not confirmed to exist.
