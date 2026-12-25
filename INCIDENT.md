@@ -46,3 +46,10 @@ today>`.
 
 How I found it: The report said the leads list loads slowly and when I opened `GET /api/leads` in `app.js` ans saw it does a query for getting the leads, then for every lead it does two more queries, one for the owner's
 name and one for the notes count. So with 400 leads this is up to ~800 extra queries. The database is SQLite service and every query checks the whole leads and for ~800 queries it will take a lot of time.
+
+Cause: N+1 queries in `GET /api/leads` — one query for the list, then
+one for the owner and one for the note count per lead.
+
+Fix: Replaced the per-lead queries with one statement that does a
+`LEFT JOIN users` for `owner_name` and a subquery for `notes_count`.
+Kept the same scope and `ORDER BY`. Did not add pagination.
