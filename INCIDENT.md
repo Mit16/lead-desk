@@ -83,3 +83,14 @@ copied. And seed.js inserts only `body`, so freshly seeded notes
 stay empty too even after a correct backfill. So there are two
 things to handle: backfill the existing rows, and make sure new
 rows get a content.
+
+Cause: server/migrations/003_notes_content.sql ran
+`UPDATE notes SET content = body WHERE content IS NOT NULL`
+on a column that was NULL for every row, so nothing was copied.
+server/seed.js inserted only `body`, so freshly seeded notes were
+empty too even after a correct backfill.
+
+Fix: Added 004_backfill_note_content.sql with
+`UPDATE notes SET content = body WHERE content IS NULL;` (003 left
+untouched — it already ran in production). seed.js now writes both
+body and content. `body` kept.
