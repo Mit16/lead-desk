@@ -41,3 +41,8 @@ Fix: Deleted `leadsToday` and `counterDay`. `GET /api/stats` now counts
 leads in the database for the current IST day using `clock()`:
 `created_at >= <IST midnight today> AND created_at <= <IST 23:59:59.999
 today>`.
+
+## 3. The leads list takes several seconds to load now that we have a few hundred leads.
+
+How I found it: The report said the leads list loads slowly and when I opened `GET /api/leads` in `app.js` ans saw it does a query for getting the leads, then for every lead it does two more queries, one for the owner's
+name and one for the notes count. So with 400 leads this is up to ~800 extra queries. The database is SQLite service and every query checks the whole leads and for ~800 queries it will take a lot of time.
