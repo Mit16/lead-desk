@@ -104,3 +104,16 @@ column exists in `001_init.sql` but has no unique index. The README says
 mobile users on slow connections often tap Send more than once, so two
 requests arrive with the same `submission_id`. I also saw the email is
 sent _before_ the insert, so both requests send mail and both insert. two concurrent requests can both pass the check during await mailer.send, or run on two different Lambda copies.
+
+Cause: no unique constraint on `leads.submission_id`, and the email was
+sent before the insert. So a double tap created two leads and two emails.
+
+Fix: Added `005_unique_submission_id.sql`: first set `submission_id = NULL`
+on all but the lowest-id row of each duplicated non-null value (keeps the
+rows — never delete), then `CREATE UNIQUE INDEX` on
+`leads(submission_id)` (multiple NULLs allowed). `POST /api/leads` now
+inserts first with `ON CONFLICT(submission_id) DO NOTHING`; if
+`changes === 0` it returns 200 with the existing lead's id and sends no
+email; otherwise it sends the email and returns 201. The email is wrapped
+in try/catch so a failed send still returns 201 (the lead is saved).
+Missing, empty or non-string `submission_id` is treated as NULL.
