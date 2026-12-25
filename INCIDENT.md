@@ -53,3 +53,10 @@ one for the owner and one for the note count per lead.
 Fix: Replaced the per-lead queries with one statement that does a
 `LEFT JOIN users` for `owner_name` and a subquery for `notes_count`.
 Kept the same scope and `ORDER BY`. Did not add pagination.
+
+## 4 : Sales Manager can see leads that belong to the accounts team
+
+How I found it: I checked the DB script and it has 'team' field in the 'leads' table and by default it assign it to sales. And then I check the DB and DB has multiple leads and leads are properly assigned to sales and accounts team. In a role-based access system every user should only see what their role allows. But in
+`server/lib/access.js` both `admin` and `manager` return `1 = 1`, which puts them on the same level — that is not correct. A manager should only see
+leads in their own team. Then I checked where `leadScope` is used and I saw it is used in `GET /api/leads` but not in `GET /api/leads/:id`, so a
+manager can still open an accounts lead by id. I also observed other minor issue but choose to ignore them and mention them below as fixing those is not asked and reporting them is my task.
