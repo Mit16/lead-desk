@@ -70,3 +70,16 @@ Fix: In `access.js`, `admin` stays `1 = 1`, `manager` becomes
 `leads.team = ?`, `member` is unchanged. `GET /api/leads/:id` now uses
 `leadScope` and returns 404 (not 403) for out-of-scope leads so ids are
 not confirmed to exist.
+
+## 5. Notes on every lead show up empty
+
+How I found it: The report said the notes show up empty after the
+latest DB migration, so I started from the newest migration and
+traced back. That also tells me the notes were showing before and
+broke with that migration. I opened 003_notes_content.sql and saw
+the UPDATE used `WHERE content IS NOT NULL` on a column that had
+just been added. At that point every row was NULL, so nothing got
+copied. And seed.js inserts only `body`, so freshly seeded notes
+stay empty too even after a correct backfill. So there are two
+things to handle: backfill the existing rows, and make sure new
+rows get a content.
