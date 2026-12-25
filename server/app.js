@@ -62,15 +62,19 @@ export function createApp({
     }
     const leadTeam = TEAMS.includes(team) ? team : "sales";
 
-    await mailer.send({
-      to: email,
-      subject: "Thanks for your enquiry",
-      body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
-    });
+    const sid =
+      typeof submission_id === "string" && submission_id.trim()
+        ? submission_id.trim()
+        : null;
 
+    // Insert first. If a row with this submission_id already exists the
+    // unique index turns this into a no-op (changes === 0) — this is what
+    // makes concurrent double taps safe across copies.
     const result = db
       .prepare(
-        "INSERT INTO leads (name, email, phone, message, team, submission_id) VALUES (?, ?, ?, ?, ?, ?)",
+        `INSERT INTO leads (name, email, phone, message, team, submission_id)
+         VALUES (?, ?, ?, ?, ?, ?)
+         ON CONFLICT(submission_id) DO NOTHING`,
       )
       .run(
         name.trim(),
@@ -78,8 +82,27 @@ export function createApp({
         phone ?? null,
         message.trim(),
         leadTeam,
-        submission_id ?? null,
+        sid,
       );
+
+    if (Number(result.changes) === 0) {
+      const existing = db
+        .prepare("SELECT id FROM leads WHERE submission_id = ?")
+        .get(sid);
+      return res.status(200).json({ id: existing.id });
+    }
+
+    // Lead is saved. Send the thank-you email; if it fails, log it and
+    // still return 201 — the lead is what matters.
+    try {
+      await mailer.send({
+        to: email,
+        subject: "Thanks for your enquiry",
+        body: `Hi ${name.trim()}, thanks for getting in touch. Our ${leadTeam} team will reply shortly.`,
+      });
+    } catch (err) {
+      console.error("thank-you email failed:", err);
+    }
 
     res.status(201).json({ id: Number(result.lastInsertRowid) });
   });
