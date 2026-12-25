@@ -31,3 +31,13 @@ setting `TZ` in deployment.
 ## 2. The Leads today counter sometimes drops back to zero on the live site. It works fine on the developer's laptop
 
 How I found it: I opened `server/app.js` and saw `leadsToday` is a plain variable inside `createApp` (`let leadsToday = 0`), next to `counterDay = clock().toDateString()`. On a laptop that is one long-running process, so the count survives. On Lambda each copy has its own variable and idle copies are frozen and shut down, so a new copy starts at 0. `toDateString()`is also server-local time, so on Lambda the day changes at 05:30 IST instead of 00:00 IST. And `/api/stats` never re-checks for a new day, so it can show yesterday's count until a new lead arrives.
+
+Cause: `leadsToday` and `counterDay` are in-memory state inside
+`createApp`. Lambda runs several copies and shuts idle ones down, so each
+copy has its own count and new copies start at 0. `toDateString()` uses
+server-local time, so the day changes at 05:30 IST on Lambda.
+
+Fix: Deleted `leadsToday` and `counterDay`. `GET /api/stats` now counts
+leads in the database for the current IST day using `clock()`:
+`created_at >= <IST midnight today> AND created_at <= <IST 23:59:59.999
+today>`.
